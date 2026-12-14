@@ -176,7 +176,7 @@ nav button[aria-current=true]{color:var(--or)}
 
 <script>
 {
-const L={"plats":[["ADJEKE",null],["BOISSONS",null],["BOULETTES DE VIANDE",null],["BROCHETTES",300],["CHAWARMA",2000],["CREME GLACE",null],["DJOUGA",null],["EAU MINERALE",null],["FRITES",null],["GATEAU",2000],["KFC - NEM",2000],["LOCO",null],["ŒUFS",null],["PAIN",100],["PIZZA",6000],["POULETS",2500],["SAMBOUSSA",500],["SANDWICH",500],["TACOS",4000],["VIANDE SECHEE",null],["WIDJILA",null],["POISSONS",null],["AUTRES RECETTES",null],["PLATS SPAGHETTI",null],["GATEAU ANNIV",5000],["CUISSE DE POULETS",1500]],"achats":["ADJEKE FRAIS","AROMES","AUTRES EPICES","BOISSONS","BROCHETTES KALA","CAROTTES","CELERI","CHENI","CHOCOLAT","CONCOMBRE","CREME FRAICHE","DATTES","DJOUGA","EAU MINERALE","EPICES","FARINE","FEUILLES DE SHAWARMA","FEUILLES DE TORTILLA","FOIE","FROMAGE","HUILE","KADI","KETCHUP","LAIL","LAIT CONCENTRE","LAIT EN POUDRE","LAURIER","LEVURE CHIMIQUE","LOCO","MAGGI","MAYONNAISE","MIXER VIANDE","MOUTARDE","OIGNON","PAIN","PIMENT","POISSONS","POIVRE","POIVRON","POMME DE TERRE","POULETS","SALADE","SEL","SUCRE","SUCRE VANILLE","TABLETTE","TOMATES FRAICHES","VIANDE","VINAIGRE","ŒUFS","SPAGHETTI"],"depenses":["ACOMPTE SUR SALAIRE","ALUMINIUM","AUTOCOLLANT","BALAIE","BALANCE","BARIQUE","CARTON DE PIZZA","CHARBON","COUTEAUX","CREDIT /FORFAIT","EAU (CONSOMMATION)","ENTRETIEN ET REPARATION","ESSENCE","FOURNEAUX","FRAIS OMONEY","LOYER","NOURRITURE PERSONNEL","OMO","PLATEAU ALUMINIUM","PLATEAU PLASTIC","REPARATION MOTO","SACHETS BLEU","SACHETS NOIR","SALAIRE","SATIN","SAVON","SPATULE OU DOSIGNE","TAMIS ou teme","TRANSPORT"],"mouv":[["RECOUVREMENT CLIENT",1,"NON"],["APPORT DU PROMOTEUR",1,"NON"],["PAIEMENT FOURNISSEUR",-1,"NON"],["RETRAIT DU PROMOTEUR",-1,"NON"],["DEPOT ESPECES VERS OM",-1,"OUI"],["RETRAIT OM VERS ESPECES",1,"OUI"],["INVESTISSEMENT (MATERIEL)",-1,"NON"]]};
+const L={"plats":[["ADJEKE",null],["BOISSONS",null],["BOULETTES DE VIANDE",null],["BROCHETTES",300],["CHAWARMA",2000],["CREME GLACE",null],["DJOUGA",null],["EAU MINERALE",250],["FRITES",null],["GATEAU",2000],["KFC - NEM",2000],["LOCO",null],["ŒUFS",null],["PAIN",100],["PIZZA",6000],["POULETS",2500],["SAMBOUSSA",500],["SANDWICH",500],["TACOS",4000],["VIANDE SECHEE",null],["WIDJILA",null],["POISSONS",null],["AUTRES RECETTES",null],["PLATS SPAGHETTI",null],["GATEAU ANNIV",5000],["CUISSE DE POULETS",1500],["BOISSONS VANDAM",300],["BOISSONS MELON",350],["BOISSONS BRAMALI",250],["AUTRES BOISSONS",250],["BOISSONS ZIZOU",500]],"achats":["ADJEKE FRAIS","AROMES","AUTRES EPICES","BOISSONS","BROCHETTES KALA","CAROTTES","CELERI","CHENI","CHOCOLAT","CONCOMBRE","CREME FRAICHE","DATTES","DJOUGA","EAU MINERALE","EPICES","FARINE","FEUILLES DE SHAWARMA","FEUILLES DE TORTILLA","FOIE","FROMAGE","HUILE","KADI","KETCHUP","LAIL","LAIT CONCENTRE","LAIT EN POUDRE","LAURIER","LEVURE CHIMIQUE","LOCO","MAGGI","MAYONNAISE","MIXER VIANDE","MOUTARDE","OIGNON","PAIN","PIMENT","POISSONS","POIVRE","POIVRON","POMME DE TERRE","POULETS","SALADE","SEL","SUCRE","SUCRE VANILLE","TABLETTE","TOMATES FRAICHES","VIANDE","VINAIGRE","ŒUFS","SPAGHETTI","BOISSONS VANDAM","BOISSONS MELON","BOISSONS BRAMALI","AUTRES BOISSONS","BOISSONS ZIZOU"],"depenses":["ACOMPTE SUR SALAIRE","ALUMINIUM","AUTOCOLLANT","BALAIE","BALANCE","BARIQUE","CARTON DE PIZZA","CHARBON","COUTEAUX","CREDIT /FORFAIT","EAU (CONSOMMATION)","ENTRETIEN ET REPARATION","ESSENCE","FOURNEAUX","FRAIS OMONEY","LOYER","NOURRITURE PERSONNEL","OMO","PLATEAU ALUMINIUM","PLATEAU PLASTIC","REPARATION MOTO","SACHETS BLEU","SACHETS NOIR","SALAIRE","SATIN","SAVON","SPATULE OU DOSIGNE","TAMIS ou teme","TRANSPORT"],"mouv":[["RECOUVREMENT CLIENT",1,"NON"],["APPORT DU PROMOTEUR",1,"NON"],["PAIEMENT FOURNISSEUR",-1,"NON"],["RETRAIT DU PROMOTEUR",-1,"NON"],["DEPOT ESPECES VERS OM",-1,"OUI"],["RETRAIT OM VERS ESPECES",1,"OUI"],["INVESTISSEMENT (MATERIEL)",-1,"NON"]]};
 const $=s=>document.querySelector(s);
 const nf=new Intl.NumberFormat('fr-FR');
 const F=n=>nf.format(Math.round(n)).replace(/ | /g,' ');
@@ -303,10 +303,21 @@ $('#cart').addEventListener('input',e=>{const t=e.target;
 $('#cbar').addEventListener('click',()=>$('#cart').scrollIntoView({behavior:'smooth',block:'start'}));
 /* ---- formulaires ---- */
 function addOp(o){S.ops.push(Object.assign({id:uid(),date:DAY,qte:'',uni:'',cli:'',tiers:'',obs:'',ts:Date.now(),exp:false,by:S.who||''},o));save();render()}
+/* nom inconnu : on demande une confirmation avant d'enregistrer, et on propose le nom le plus proche */
+let UNK='';
+function lev(a,b){const d=[];for(let i=0;i<=a.length;i++){d[i]=[i]}for(let j=1;j<=b.length;j++)d[0][j]=j;for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));return d[a.length][b.length]}
+function inconnu(nom,liste){
+  const l=liste.map(x=>x.toUpperCase());if(l.includes(nom)){UNK='';return false}
+  if(UNK===nom){UNK='';return false}
+  UNK=nom;let best='',bd=99;for(const x of l){const k=lev(nom,x);if(k<bd){bd=k;best=x}}
+  msg('« '+nom+' » n\'est pas dans la liste.'+(bd<=2?' Vouliez-vous dire « '+best+' » ? Corrigez le nom, ou touchez Enregistrer une 2e fois pour créer ce nouveau nom.':' Corrigez le nom, ou touchez Enregistrer une 2e fois pour créer ce nouveau nom (ajoutez-le ensuite dans PARAMETRES d\'Excel).'));
+  return true;
+}
 $('#fa').addEventListener('submit',e=>{e.preventDefault();
   const art=$('#a-art').value.trim().toUpperCase(),mt=pint($('#a-mt').value),mode=SEG['a-mode'],t=$('#a-t').value.trim().toUpperCase();
   if(!mt){msg('Indiquez le montant.');return}
   if(mode==='CREDIT FOURNISSEUR'&&!t){msg('Achat à crédit : indiquez le fournisseur.');return}
+  if(inconnu(art,L.achats))return;
   addOp({t:'A',art,qte:pdec($('#a-q').value),uni:$('#a-u').value.trim(),mt,mode,tiers:t,obs:$('#a-o').value.trim()});
   if(!L.achats.includes(art))msg('Achat enregistré. Attention : « '+art+' » n\'existe pas dans PARAMETRES d\'Excel, ajoutez-le avant l\'import.');else msg('Achat enregistré : '+F(mt)+' F');
   ['#a-art','#a-q','#a-u','#a-mt','#a-t','#a-o'].forEach(s=>$(s).value='');setSeg('a-mode','ESPECES')});
@@ -315,6 +326,7 @@ $('#fd').addEventListener('submit',e=>{e.preventDefault();
   if(!mt){msg('Indiquez le montant.');return}
   if(mode==='CREDIT FOURNISSEUR'&&!t){msg('Dépense à crédit : indiquez le fournisseur.');return}
   if((art==='SALAIRE'||art==='ACOMPTE SUR SALAIRE')&&!t){msg('Salaire : indiquez le nom de l\'employé.');return}
+  if(inconnu(art,L.depenses))return;
   addOp({t:'D',art,mt,mode,tiers:t,obs:$('#d-o').value.trim()});
   if(!L.depenses.map(x=>x.toUpperCase()).includes(art))msg('Dépense enregistrée. Attention : « '+art+' » n\'existe pas dans PARAMETRES d\'Excel.');else msg('Dépense enregistrée : '+F(mt)+' F');
   ['#d-art','#d-mt','#d-t','#d-o'].forEach(s=>$(s).value='');setSeg('d-mode','ESPECES')});
