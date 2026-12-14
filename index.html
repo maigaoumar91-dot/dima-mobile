@@ -142,6 +142,12 @@ label{display:block;font-size:13px;font-weight:700;color:var(--mu);margin:10px 0
   <div class="card"><p style="margin:0 0 10px" id="bk-i"></p>
     <div class="two"><button class="go" type="button" id="bsave" style="margin-top:0;background:var(--tl)">Sauvegarder</button><label class="go" for="bfile" style="margin:0;display:flex;align-items:center;justify-content:center;color:#fff;font-size:17px;background:var(--tl)">Restaurer</label></div>
     <input type="file" id="bfile" accept=".json,application/json" hidden><div id="bmsg" class="hint"></div></div>
+  <h3>Nom du saisisseur</h3>
+  <form class="card" id="fw" autocomplete="off">
+    <p class="hint" style="margin-top:0">Votre prénom ou nom. Il sera inscrit à côté de chaque saisie dans le classeur Excel. À régler une fois sur ce téléphone.</p>
+    <label for="s-w">Nom</label><input id="s-w" class="f" maxlength="30" autocapitalize="characters" placeholder="Ex. : OUMAR" required>
+    <button class="go" type="submit" style="background:var(--tl)">Enregistrer mon nom</button>
+  </form>
   <h3>Solde de départ</h3>
   <form class="card" id="fs" autocomplete="off">
     <p class="hint" style="margin-top:0">Caisse au soir du jour qui précède la première saisie dans l'application (prenez le solde de clôture d'Excel).</p>
@@ -183,8 +189,8 @@ const pint=s=>parseInt(String(s).replace(/\D/g,''),10)||0;
 const pdec=s=>{const v=parseFloat(String(s).replace(',','.').replace(/[^\d.]/g,''));return isNaN(v)?'':v};
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const KEY='dima_mobile_v1',KB='dima_mobile_bak';
-let S={ops:[],clot:{},start:null};
-try{const o=JSON.parse(localStorage.getItem(KEY)||'null');if(o&&Array.isArray(o.ops))S={ops:o.ops,clot:o.clot||{},start:o.start||null}}catch(e){}
+let S={ops:[],clot:{},start:null,who:''};
+try{const o=JSON.parse(localStorage.getItem(KEY)||'null');if(o&&Array.isArray(o.ops))S={ops:o.ops,clot:o.clot||{},start:o.start||null,who:o.who||''}}catch(e){}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){msg("Enregistrement impossible sur ce téléphone : faites une sauvegarde.")}}
 function msg(t){$('#msg').innerHTML=t?'<div>'+esc(t)+'</div>':'';if(t)setTimeout(()=>{if($('#msg').textContent===t)$('#msg').innerHTML=''},5000)}
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
@@ -296,7 +302,7 @@ $('#cart').addEventListener('input',e=>{const t=e.target;
 
 $('#cbar').addEventListener('click',()=>$('#cart').scrollIntoView({behavior:'smooth',block:'start'}));
 /* ---- formulaires ---- */
-function addOp(o){S.ops.push(Object.assign({id:uid(),date:DAY,qte:'',uni:'',cli:'',tiers:'',obs:'',ts:Date.now(),exp:false},o));save();render()}
+function addOp(o){S.ops.push(Object.assign({id:uid(),date:DAY,qte:'',uni:'',cli:'',tiers:'',obs:'',ts:Date.now(),exp:false,by:S.who||''},o));save();render()}
 $('#fa').addEventListener('submit',e=>{e.preventDefault();
   const art=$('#a-art').value.trim().toUpperCase(),mt=pint($('#a-mt').value),mode=SEG['a-mode'],t=$('#a-t').value.trim().toUpperCase();
   if(!mt){msg('Indiquez le montant.');return}
@@ -321,7 +327,8 @@ $('#fm').addEventListener('submit',e=>{e.preventDefault();
 $('#fc').addEventListener('submit',e=>{e.preventDefault();
   if(!S.start){msg('Indiquez d\'abord le solde de départ (onglet Rapport).');return}
   const ov=$('#c-o').value.trim();
-  S.clot[DAY]={esp:pint($('#c-e').value),om:ov===''?null:pint(ov),ts:Date.now(),exp:false};save();render();msg('Comptage du '+fd(DAY)+' enregistré.')});
+  S.clot[DAY]={esp:pint($('#c-e').value),om:ov===''?null:pint(ov),ts:Date.now(),exp:false,by:S.who||''};save();render();msg('Comptage du '+fd(DAY)+' enregistré.')});
+$('#fw').addEventListener('submit',e=>{e.preventDefault();S.who=$('#s-w').value.replace(/[;"\r\n]/g,' ').replace(/\s+/g,' ').trim().toUpperCase();save();render();msg(S.who?'Nom enregistré : '+S.who+'. Les prochaines saisies porteront ce nom.':'Nom effacé.')});
 $('#fs').addEventListener('submit',e=>{e.preventDefault();
   S.start={date:$('#s-d').value,esp:pint($('#s-e').value),om:pint($('#s-o').value)};save();render();msg('Solde de départ enregistré.')});
 
@@ -369,6 +376,7 @@ function rapport(){
   $('#ex-i').textContent=pend?pend+' saisie(s) pas encore exportée(s) vers Excel.':'Tout est déjà exporté.';
   let d=null;try{d=localStorage.getItem(KB)}catch(e){}
   $('#bk-i').textContent=d?'Dernière sauvegarde : '+new Date(+d).toLocaleDateString('fr-FR')+'.':'Aucune sauvegarde pour l\'instant. Les données ne sont que dans ce téléphone.';
+  if(S.who&&document.activeElement!==$('#s-w'))$('#s-w').value=S.who;
   if(S.start&&!$('#s-d').value){$('#s-d').value=S.start.date;$('#s-e').value=F(S.start.esp);$('#s-o').value=F(S.start.om||0)}
 }
 function resume(){
@@ -389,9 +397,9 @@ async function exporter(all){
   const ops=S.ops.filter(o=>all||!o.exp).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:a.ts-b.ts);
   const cl=Object.entries(S.clot).filter(([d,c])=>all||!c.exp).sort();
   if(!ops.length&&!cl.length){msg('Rien de nouveau à exporter.');return}
-  const lines=['ID;TYPE;DATE;ARTICLE;QTE;UNITE;MONTANT;MODE;CLIENT;TIERS;OBSERVATION'];
-  for(const o of ops)lines.push([o.id,o.t,o.date,o.art,o.qte,o.uni,o.mt,o.mode,o.cli,o.tiers,o.obs].map(q).join(';'));
-  for(const[d,c]of cl)lines.push(['C'+d.replace(/-/g,'')+'_'+c.ts.toString(36),'C',d,'COMPTAGE','','',c.esp,'',c.om==null?'':c.om,'',''].map(q).join(';'));
+  const lines=['ID;TYPE;DATE;ARTICLE;QTE;UNITE;MONTANT;MODE;CLIENT;TIERS;OBSERVATION;SAISISSEUR'];
+  for(const o of ops)lines.push([o.id,o.t,o.date,o.art,o.qte,o.uni,o.mt,o.mode,o.cli,o.tiers,o.obs,o.by||S.who||''].map(q).join(';'));
+  for(const[d,c]of cl)lines.push(['C'+d.replace(/-/g,'')+'_'+c.ts.toString(36),'C',d,'COMPTAGE','','',c.esp,'',c.om==null?'':c.om,'','',c.by||S.who||''].map(q).join(';'));
   const now=new Date(),name='dima-mobile-'+iso(now).replace(/-/g,'')+'-'+String(now.getHours()).padStart(2,'0')+String(now.getMinutes()).padStart(2,'0')+'.csv';
   const blob=new Blob(['﻿'+lines.join('\r\n')+'\r\n'],{type:'text/csv'});
   const done=()=>{for(const o of ops)o.exp=true;for(const[d]of cl)S.clot[d].exp=true;save();render();msg(ops.length+cl.length+' saisie(s) exportée(s). Importez le fichier dans Excel (ImporterMobile).')};
@@ -413,7 +421,7 @@ $('#bfile').addEventListener('change',e=>{const f=e.target.files[0];e.target.val
   r.onload=()=>{try{const o=JSON.parse(r.result);if(o.app!=='dima-mobile'||!o.data||!Array.isArray(o.data.ops))throw 0;pending=o.data;
     $('#bmsg').innerHTML=`Ce fichier contient <b>${o.data.ops.length}</b> saisies ; elles remplaceront les <b>${S.ops.length}</b> actuelles. <button class="x" type="button" id="rok" style="background:var(--or);color:#fff;border:0;padding:0 12px">Remplacer</button> <button class="x" type="button" id="rno">Annuler</button>`}
     catch(x){pending=null;$('#bmsg').textContent="Ce fichier n'est pas une sauvegarde DIMA Mobile."}};r.readAsText(f)});
-$('#bmsg').addEventListener('click',e=>{if(e.target.id==='rok'&&pending){S={ops:pending.ops,clot:pending.clot||{},start:pending.start||null};pending=null;save();render();$('#bmsg').textContent='Données restaurées.'}if(e.target.id==='rno'){pending=null;$('#bmsg').textContent=''}});
+$('#bmsg').addEventListener('click',e=>{if(e.target.id==='rok'&&pending){S={ops:pending.ops,clot:pending.clot||{},start:pending.start||null,who:pending.who||S.who||''};pending=null;save();render();$('#bmsg').textContent='Données restaurées.'}if(e.target.id==='rno'){pending=null;$('#bmsg').textContent=''}});
 
 /* ---- rendu ---- */
 function render(){
