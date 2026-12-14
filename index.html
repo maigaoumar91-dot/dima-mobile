@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="fr"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>DIMA Mobile</title>
+<meta name="theme-color" content="#1d4b5a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="DIMA Mobile">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<style>
+/* VOICE: comptoir de fast-food, rapide, net
+   IDEA: le ticket de caisse : en-tete sombre, lignes nettes, total en gras
+   PICTURE: la grille des plats a toucher, puis le panier
+   COLOUR+TYPE: bleu canard DIMA, orange braise, blanc ; police systeme
+   LAYOUT: une colonne telephone, barre d'onglets en bas */
+:root{color-scheme:light dark;--bg:light-dark(#f6f7f6,#0b1a1f);--card:light-dark(#fff,#12262d);--ink:light-dark(#10232a,#e9f2f3);--mu:light-dark(#5d6e74,#93aab1);--ln:light-dark(#dfe5e6,#21404a);--tl:#1d4b5a;--or:#e8742a;--ok:light-dark(#11795a,#4fd2a3);--red:light-dark(#c62d2d,#ff7b7b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 -apple-system,system-ui,"Segoe UI",Roboto,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button,input,select{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+header{background:var(--tl);color:#fff;padding:calc(env(safe-area-inset-top) + 12px) 16px 12px;position:sticky;top:0;z-index:4}
+.hr{display:flex;align-items:center;gap:10px;max-width:760px;margin:0 auto}
+header h1{margin:0;font-size:18px;font-weight:800;flex:1}
+header input[type=date]{background:rgba(255,255,255,.14);border:0;border-radius:10px;color:#fff;padding:8px 10px;min-height:40px;font-size:16px}
+.exp{background:var(--or);color:#fff;border:0;border-radius:99px;padding:8px 14px;font-weight:700;min-height:40px;white-space:nowrap}
+#msg{max-width:760px;margin:10px auto 0;padding:0 14px}
+#msg div{background:var(--or);color:#fff;border-radius:12px;padding:10px 14px;font-size:15px}
+</style>
+<header><div class="hr"><h1>DIMA Mobile</h1><input type="date" id="day" aria-label="Journée"><button class="exp" id="bexp" type="button">Exporter</button></div></header>
+<div id="msg"></div>
+
+<style>
+main{max-width:760px;margin:0 auto;padding:14px 14px calc(env(safe-area-inset-bottom) + 96px)}
+section{display:none}section.on{display:block}
+h2{font-size:24px;font-weight:800;margin:6px 0 12px;line-height:1.1}
+h3{font-size:15px;color:var(--mu);font-weight:700;margin:20px 0 8px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}
+.dish{background:var(--card);border:1.5px solid var(--ln);border-radius:12px;padding:10px 8px;min-height:68px;text-align:left;display:flex;flex-direction:column;justify-content:space-between}
+.dish b{font-size:14px;line-height:1.15}.dish span{font-size:13px;color:var(--mu)}
+.dish.in{border-color:var(--or);box-shadow:inset 0 0 0 1px var(--or)}
+.card{background:var(--card);border:1.5px solid var(--ln);border-radius:14px;padding:12px 14px;margin-top:12px}
+.line{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--ln)}
+.line:last-child{border-bottom:0}
+.step{display:flex;align-items:center;gap:4px}
+.step button{width:38px;height:38px;border-radius:10px;border:1.5px solid var(--ln);background:var(--bg);font-weight:800;font-size:18px}
+.step input{width:56px;text-align:center}
+.f{width:100%;min-height:46px;padding:9px 12px;border:1.5px solid var(--ln);border-radius:10px;background:var(--card);font-size:16px}
+.mt{width:110px;text-align:right}
+label{display:block;font-size:13px;font-weight:700;color:var(--mu);margin:10px 0 4px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.seg button{min-height:44px;border-radius:10px;border:1.5px solid var(--ln);background:var(--card);font-weight:700;font-size:14px;padding:0 4px}
+.seg button[aria-pressed=true]{background:var(--tl);border-color:var(--tl);color:#fff}
+.go{width:100%;min-height:52px;border:0;border-radius:12px;background:var(--or);color:#fff;font-weight:800;font-size:17px;margin-top:14px}
+.tot{display:flex;justify-content:space-between;font-weight:800;font-size:18px;padding-top:10px}
+.it{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;padding:10px 0;border-bottom:1px solid var(--ln)}
+.it:last-child{border-bottom:0}
+.it .s{font-size:13px;color:var(--mu)}
+.it .a{display:flex;gap:6px;justify-content:flex-end}
+.x{background:none;border:1.5px solid var(--ln);border-radius:8px;min-width:40px;min-height:34px;color:var(--mu)}
+.x.sure{background:var(--red);border-color:var(--red);color:#fff;padding:0 8px}
+.tag{font-size:12px;font-weight:700;color:var(--ok)}
+.empty{color:var(--mu);font-size:14px;padding:8px 0}
+.hint{font-size:13px;color:var(--mu);margin:6px 0 0}
+</style>
+<main>
+<section id="t-v" class="on">
+  <h2>Vente</h2>
+  <div class="grid" id="dishes"></div>
+  <div class="card" id="cart"></div>
+  <h3>Ventes de la journée</h3><div class="card" id="lv"></div>
+</section>
+
+<section id="t-a">
+  <h2>Achat</h2>
+  <form class="card" id="fa" autocomplete="off">
+    <label for="a-art">Article</label><input id="a-art" class="f" list="dl-a" required placeholder="Ex. VIANDE">
+    <div class="two"><div><label for="a-q">Quantité</label><input id="a-q" class="f" inputmode="decimal"></div><div><label for="a-u">Unité</label><input id="a-u" class="f" placeholder="kg, pièce…"></div></div>
+    <label for="a-mt">Montant (F CFA)</label><input id="a-mt" class="f num" inputmode="numeric" required>
+    <label>Mode de paiement</label><div class="seg" data-g="a-mode"><button type="button" data-v="ESPECES" aria-pressed="true">Espèces</button><button type="button" data-v="ORANGE MONEY" aria-pressed="false">Orange M.</button><button type="button" data-v="CREDIT FOURNISSEUR" aria-pressed="false">Crédit frs</button></div>
+    <label for="a-t">Fournisseur</label><input id="a-t" class="f" placeholder="Obligatoire si crédit">
+    <label for="a-o">Observation</label><input id="a-o" class="f">
+    <button class="go" type="submit">Enregistrer l'achat</button>
+  </form>
+  <h3>Achats de la journée</h3><div class="card" id="la"></div>
+</section>
+
+<section id="t-d">
+  <h2>Dépense</h2>
+  <form class="card" id="fd" autocomplete="off">
+    <label for="d-art">Libellé</label><input id="d-art" class="f" list="dl-d" required placeholder="Ex. CHARBON">
+    <label for="d-mt">Montant (F CFA)</label><input id="d-mt" class="f num" inputmode="numeric" required>
+    <label>Mode de paiement</label><div class="seg" data-g="d-mode"><button type="button" data-v="ESPECES" aria-pressed="true">Espèces</button><button type="button" data-v="ORANGE MONEY" aria-pressed="false">Orange M.</button><button type="button" data-v="CREDIT FOURNISSEUR" aria-pressed="false">Crédit frs</button></div>
+    <label for="d-t">Bénéficiaire</label><input id="d-t" class="f" placeholder="Nom de l'employé pour un salaire">
+    <label for="d-o">Observation</label><input id="d-o" class="f">
+    <button class="go" type="submit">Enregistrer la dépense</button>
+  </form>
+  <h3>Dépenses de la journée</h3><div class="card" id="ld"></div>
+</section>
+
+<section id="t-c">
+  <h2>Caisse</h2>
+  <div class="card" id="cs"></div>
+  <h3>Clôturer la journée</h3>
+  <form class="card" id="fc" autocomplete="off">
+    <div class="two"><div><label for="c-e">Espèces comptées</label><input id="c-e" class="f num" inputmode="numeric" required></div><div><label for="c-o">Orange Money réel</label><input id="c-o" class="f num" inputmode="numeric" placeholder="Facultatif"></div></div>
+    <p class="hint" id="c-h"></p>
+    <button class="go" type="submit">Enregistrer le comptage</button>
+  </form>
+  <h3>Mouvement de caisse</h3>
+  <form class="card" id="fm" autocomplete="off">
+    <label for="m-ty">Type</label><select id="m-ty" class="f"></select>
+    <label for="m-t">Client / fournisseur</label><input id="m-t" class="f">
+    <label for="m-mt">Montant (F CFA)</label><input id="m-mt" class="f num" inputmode="numeric" required>
+    <label>Mode</label><div class="seg" data-g="m-mode" style="grid-template-columns:repeat(2,minmax(0,1fr))"><button type="button" data-v="ESPECES" aria-pressed="true">Espèces</button><button type="button" data-v="ORANGE MONEY" aria-pressed="false">Orange Money</button></div>
+    <label for="m-o">Observation</label><input id="m-o" class="f">
+    <button class="go" type="submit">Enregistrer le mouvement</button>
+  </form>
+  <h3>Mouvements de la journée</h3><div class="card" id="lm"></div>
+</section>
+
+<section id="t-r">
+  <h2 id="r-t">Rapport du jour</h2>
+  <div id="rep"></div>
+  <button class="go" type="button" id="bcopy">Copier le résumé (WhatsApp)</button>
+  <h3>Export vers Excel</h3>
+  <div class="card"><p style="margin:0 0 10px" id="ex-i"></p>
+    <button class="go" type="button" id="bexp2" style="margin-top:0">Exporter les nouvelles saisies</button>
+    <button class="go" type="button" id="bexpall" style="background:var(--tl)">Tout réexporter</button>
+    <p class="hint">Dans Excel : Alt + F8 → ImporterMobile, puis choisissez le fichier. Une saisie déjà importée n'est jamais importée deux fois.</p></div>
+  <h3>Sauvegarde</h3>
+  <div class="card"><p style="margin:0 0 10px" id="bk-i"></p>
+    <div class="two"><button class="go" type="button" id="bsave" style="margin-top:0;background:var(--tl)">Sauvegarder</button><label class="go" for="bfile" style="margin:0;display:flex;align-items:center;justify-content:center;color:#fff;font-size:17px;background:var(--tl)">Restaurer</label></div>
+    <input type="file" id="bfile" accept=".json,application/json" hidden><div id="bmsg" class="hint"></div></div>
+  <h3>Solde de départ</h3>
+  <form class="card" id="fs" autocomplete="off">
+    <p class="hint" style="margin-top:0">Caisse au soir du jour qui précède la première saisie dans l'application (prenez le solde de clôture d'Excel).</p>
+    <label for="s-d">Soir du</label><input id="s-d" type="date" class="f" required>
+    <div class="two"><div><label for="s-e">Espèces</label><input id="s-e" class="f num" inputmode="numeric" required></div><div><label for="s-o">Orange Money</label><input id="s-o" class="f num" inputmode="numeric"></div></div>
+    <button class="go" type="submit" style="background:var(--tl)">Enregistrer le solde de départ</button>
+  </form>
+</section>
+</main>
+<button type="button" id="cbar" hidden style="position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 66px);z-index:6;min-height:48px;border:0;border-radius:12px;background:var(--or);color:#fff;font-weight:800;font-size:16px;box-shadow:0 6px 18px rgba(0,0,0,.25)">Panier</button>
+<datalist id="dl-a"></datalist><datalist id="dl-d"></datalist>
+
+<style>
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--ln);display:grid;grid-template-columns:repeat(5,1fr);padding-bottom:env(safe-area-inset-bottom);z-index:5}
+nav button{background:none;border:0;min-height:58px;font-size:13px;font-weight:700;color:var(--mu);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
+nav button i{font-style:normal;font-size:20px;line-height:1}
+nav button[aria-current=true]{color:var(--or)}
+</style>
+<nav>
+  <button type="button" data-t="v" aria-current="true"><i>🍔</i>Vente</button>
+  <button type="button" data-t="a" aria-current="false"><i>🛒</i>Achat</button>
+  <button type="button" data-t="d" aria-current="false"><i>🧾</i>Dépense</button>
+  <button type="button" data-t="c" aria-current="false"><i>💰</i>Caisse</button>
+  <button type="button" data-t="r" aria-current="false"><i>📊</i>Rapport</button>
+</nav>
+
+<script>
+{
+const L={"plats":[["ADJEKE",null],["BOISSONS",null],["BOULETTES DE VIANDE",null],["BROCHETTES",300],["CHAWARMA",2000],["CREME GLACE",null],["DJOUGA",null],["EAU MINERALE",null],["FRITES",null],["GATEAU",2000],["KFC - NEM",2000],["LOCO",null],["ŒUFS",null],["PAIN",100],["PIZZA",6000],["POULETS",2500],["SAMBOUSSA",500],["SANDWICH",500],["TACOS",4000],["VIANDE SECHEE",null],["WIDJILA",null],["POISSONS",null],["AUTRES RECETTES",null],["PLATS SPAGHETTI",null],["GATEAU ANNIV",5000],["CUISSE DE POULETS",1500]],"achats":["ADJEKE FRAIS","AROMES","AUTRES EPICES","BOISSONS","BROCHETTES KALA","CAROTTES","CELERI","CHENI","CHOCOLAT","CONCOMBRE","CREME FRAICHE","DATTES","DJOUGA","EAU MINERALE","EPICES","FARINE","FEUILLES DE SHAWARMA","FEUILLES DE TORTILLA","FOIE","FROMAGE","HUILE","KADI","KETCHUP","LAIL","LAIT CONCENTRE","LAIT EN POUDRE","LAURIER","LEVURE CHIMIQUE","LOCO","MAGGI","MAYONNAISE","MIXER VIANDE","MOUTARDE","OIGNON","PAIN","PIMENT","POISSONS","POIVRE","POIVRON","POMME DE TERRE","POULETS","SALADE","SEL","SUCRE","SUCRE VANILLE","TABLETTE","TOMATES FRAICHES","VIANDE","VINAIGRE","ŒUFS","SPAGHETTI"],"depenses":["ACOMPTE SUR SALAIRE","ALUMINIUM","AUTOCOLLANT","BALAIE","BALANCE","BARIQUE","CARTON DE PIZZA","CHARBON","COUTEAUX","CREDIT /FORFAIT","EAU (CONSOMMATION)","ENTRETIEN ET REPARATION","ESSENCE","FOURNEAUX","FRAIS OMONEY","LOYER","NOURRITURE PERSONNEL","OMO","PLATEAU ALUMINIUM","PLATEAU PLASTIC","REPARATION MOTO","SACHETS BLEU","SACHETS NOIR","SALAIRE","SATIN","SAVON","SPATULE OU DOSIGNE","TAMIS ou teme","TRANSPORT"],"mouv":[["RECOUVREMENT CLIENT",1,"NON"],["APPORT DU PROMOTEUR",1,"NON"],["PAIEMENT FOURNISSEUR",-1,"NON"],["RETRAIT DU PROMOTEUR",-1,"NON"],["DEPOT ESPECES VERS OM",-1,"OUI"],["RETRAIT OM VERS ESPECES",1,"OUI"],["INVESTISSEMENT (MATERIEL)",-1,"NON"]]};
+const $=s=>document.querySelector(s);
+const nf=new Intl.NumberFormat('fr-FR');
+const F=n=>nf.format(Math.round(n)).replace(/ | /g,' ');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const today=()=>iso(new Date());
+const fd=s=>{const[y,m,d]=String(s).split('-');return d+'/'+m+'/'+y};
+const addDay=(s,n)=>{const[y,m,d]=s.split('-').map(Number);return iso(new Date(y,m-1,d+n))};
+const pint=s=>parseInt(String(s).replace(/\D/g,''),10)||0;
+const pdec=s=>{const v=parseFloat(String(s).replace(',','.').replace(/[^\d.]/g,''));return isNaN(v)?'':v};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const KEY='dima_mobile_v1',KB='dima_mobile_bak';
+let S={ops:[],clot:{},start:null};
+try{const o=JSON.parse(localStorage.getItem(KEY)||'null');if(o&&Array.isArray(o.ops))S={ops:o.ops,clot:o.clot||{},start:o.start||null}}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){msg("Enregistrement impossible sur ce téléphone : faites une sauvegarde.")}}
+function msg(t){$('#msg').innerHTML=t?'<div>'+esc(t)+'</div>':'';if(t)setTimeout(()=>{if($('#msg').textContent===t)$('#msg').innerHTML=''},5000)}
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+
+let DAY=today();$('#day').value=DAY;
+$('#day').addEventListener('change',e=>{DAY=e.target.value||today();render()});
+
+/* ---- onglets ---- */
+let TAB='v';
+document.querySelector('nav').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;TAB=b.dataset.t;
+  document.querySelectorAll('nav button').forEach(x=>x.setAttribute('aria-current',x===b));
+  document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id==='t-'+TAB));scrollTo(0,0);render()});
+
+/* ---- boutons a choix ---- */
+const SEG={};
+document.querySelectorAll('.seg').forEach(g=>{SEG[g.dataset.g]=g.querySelector('[aria-pressed=true]').dataset.v;
+  g.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;setSeg(g.dataset.g,b.dataset.v)})});
+function setSeg(k,v){SEG[k]=v;document.querySelectorAll(`.seg[data-g="${k}"] button`).forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));if(k==='v-mode')cart()}
+
+/* ---- listes ---- */
+$('#dl-a').innerHTML=L.achats.map(a=>`<option value="${esc(a)}">`).join('');
+$('#dl-d').innerHTML=L.depenses.map(a=>`<option value="${esc(a)}">`).join('');
+$('#m-ty').innerHTML=L.mouv.map(m=>`<option>${esc(m[0])}</option>`).join('');
+document.querySelectorAll('input.num').forEach(i=>i.addEventListener('input',()=>{const v=pint(i.value);i.value=v||i.value.trim()==='0'?F(v):''}));
+
+/* ---- caisse ---- */
+const MV=Object.fromEntries(L.mouv.map(m=>[m[0],{s:m[1],t:m[2]==='OUI'}]));
+function effets(o){
+  let e=0,m=0;
+  if(o.t==='V'){if(o.mode==='ESPECES')e=o.mt;else if(o.mode==='ORANGE MONEY')m=o.mt}
+  else if(o.t==='A'||o.t==='D'){if(o.mode==='ESPECES')e=-o.mt;else if(o.mode==='ORANGE MONEY')m=-o.mt}
+  else if(o.t==='M'){const k=MV[o.art]||{s:1,t:false};e=(k.t?1:(o.mode==='ESPECES'?1:0))*k.s*o.mt;m=(k.t?-1:(o.mode==='ORANGE MONEY'?1:0))*k.s*o.mt}
+  return[e,m];
+}
+function jour(d){
+  const ops=S.ops.filter(o=>o.date===d);
+  const r={ve:0,vo:0,vc:0,ea:0,sa:0,ach:0,dep:0,oe:0,os:0,ach_o:0};
+  for(const o of ops){
+    if(o.t==='V'){if(o.mode==='ESPECES')r.ve+=o.mt;else if(o.mode==='ORANGE MONEY')r.vo+=o.mt;else r.vc+=o.mt}
+    if(o.t==='A'&&o.mode==='ESPECES')r.ach+=o.mt;
+    if(o.t==='D'&&o.mode==='ESPECES')r.dep+=o.mt;
+    if((o.t==='A'||o.t==='D')&&o.mode==='ORANGE MONEY')r.ach_o+=o.mt;
+    if(o.t==='M'){const[e,m]=effets(o);if(e>0)r.ea+=e;else r.sa-=e;if(m>0)r.oe+=m;else r.os-=m}
+  }
+  return r;
+}
+function solde(d){
+  if(!S.start||d<=S.start.date)return null;
+  let e=S.start.esp,m=S.start.om||0,x=addDay(S.start.date,1),res=null;
+  let guard=0;
+  while(x<=d&&guard++<3700){
+    const r=jour(x);const oe=e,om=m;
+    const te=oe+r.ve+r.ea-r.ach-r.dep-r.sa;
+    const tm=om+r.vo+r.oe-r.ach_o-r.os;
+    const c=S.clot[x];
+    res={oe,om,r,te,tm,ce:c?c.esp:null,co:c&&c.om!=null?c.om:null};
+    e=c?c.esp:te;m=c&&c.om!=null?c.om:tm;x=addDay(x,1);
+  }
+  return res;
+}
+
+/* ---- vente ---- */
+const CART={};
+const PREF=['SANDWICH','CHAWARMA','POULETS','PIZZA','TACOS','BROCHETTES','FRITES','BOISSONS','CUISSE DE POULETS','KFC - NEM','GATEAU'];
+function dishes(){
+  const cnt={};for(const o of S.ops)if(o.t==='V')cnt[o.art]=(cnt[o.art]||0)+1;
+  const rk=n=>{const i=PREF.indexOf(n);return i<0?99:i};
+  const ord=L.plats.map((p,i)=>i).sort((a,b)=>(cnt[L.plats[b][0]]||0)-(cnt[L.plats[a][0]]||0)||rk(L.plats[a][0])-rk(L.plats[b][0])||a-b);
+  $('#dishes').innerHTML=ord.map(i=>[L.plats[i],i]).map(([p,i])=>`<button type="button" class="dish${CART[i]?' in':''}" data-i="${i}"><b>${esc(p[0])}</b><span class="num">${p[1]?F(p[1]):'prix libre'}${CART[i]?' · ×'+CART[i].q:''}</span></button>`).join('');
+}
+$('#dishes').addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(!b)return;const i=+b.dataset.i;
+  if(!CART[i])CART[i]={q:1,mt:L.plats[i][1]||0};else{CART[i].q++;if(L.plats[i][1])CART[i].mt=CART[i].q*L.plats[i][1]}
+  dishes();cart()});
+function cart(){
+  const ks=Object.keys(CART);
+  const tot=ks.reduce((s,k)=>s+(CART[k].mt||0),0);
+  const bar=$('#cbar');bar.hidden=!ks.length||TAB!=='v';bar.textContent='Panier : '+ks.reduce((s,k)=>s+CART[k].q,0)+' plat(s) · '+F(tot)+' F  ▾';
+  if(!ks.length){$('#cart').innerHTML='<div class="empty">Touchez les plats vendus pour les ajouter.</div>';return}
+  $('#cart').innerHTML=ks.map(k=>{const p=L.plats[k],c=CART[k];return `<div class="line"><div><b>${esc(p[0])}</b>${p[1]?`<div class="hint num">${F(p[1])} × ${c.q}</div>`:'<div class="hint">montant à saisir</div>'}</div>
+    <div class="step"><button type="button" data-m="${k}" aria-label="Moins">−</button><input class="f num" data-q="${k}" inputmode="numeric" value="${c.q}" aria-label="Quantité"><button type="button" data-p="${k}" aria-label="Plus">+</button></div>
+    <input class="f num mt" data-mt="${k}" inputmode="numeric" value="${c.mt?F(c.mt):''}" placeholder="Montant" aria-label="Montant"></div>`}).join('')+
+    `<div class="tot"><span>Total</span><span class="num" id="ctot">${F(tot)} F</span></div>
+    <label>Mode de paiement</label><div class="seg"><button type="button" data-vm="ESPECES" aria-pressed="${SEG['v-mode']==='ESPECES'}">Espèces</button><button type="button" data-vm="ORANGE MONEY" aria-pressed="${SEG['v-mode']==='ORANGE MONEY'}">Orange M.</button><button type="button" data-vm="CREDIT CLIENT" aria-pressed="${SEG['v-mode']==='CREDIT CLIENT'}">Crédit</button></div>
+    ${SEG['v-mode']==='CREDIT CLIENT'?'<label for="v-cli">Client</label><input id="v-cli" class="f" required>':''}
+    <button class="go" type="button" id="vok">Valider la vente</button>
+    <button class="x" type="button" id="vclr" style="width:100%;margin-top:8px;min-height:40px">Vider</button>`;
+}
+SEG['v-mode']='ESPECES';
+$('#cart').addEventListener('click',e=>{
+  const t=e.target;
+  if(t.dataset.vm){SEG['v-mode']=t.dataset.vm;cart();return}
+  if(t.dataset.m!=null||t.dataset.p!=null){const k=t.dataset.m??t.dataset.p;const c=CART[k];c.q+=t.dataset.p!=null?1:-1;
+    if(c.q<=0)delete CART[k];else if(L.plats[k][1])c.mt=c.q*L.plats[k][1];dishes();cart();return}
+  if(t.id==='vclr'){for(const k in CART)delete CART[k];dishes();cart();return}
+  if(t.id==='vok'){
+    const ks=Object.keys(CART);const mode=SEG['v-mode'];const cli=mode==='CREDIT CLIENT'?($('#v-cli').value||'').trim().toUpperCase():'';
+    if(ks.some(k=>!CART[k].mt)){msg('Indiquez le montant de chaque plat à prix libre.');return}
+    if(mode==='CREDIT CLIENT'&&!cli){msg('Indiquez le nom du client pour une vente à crédit.');$('#v-cli').focus();return}
+    for(const k of ks)S.ops.push({id:uid(),t:'V',date:DAY,art:L.plats[k][0],qte:CART[k].q,uni:'',mt:CART[k].mt,mode,cli,tiers:'',obs:'',ts:Date.now(),exp:false});
+    const tot=ks.reduce((s,k)=>s+CART[k].mt,0);
+    for(const k of ks)delete CART[k];SEG['v-mode']='ESPECES';save();dishes();cart();render();msg('Vente enregistrée : '+F(tot)+' F');
+  }
+});
+$('#cart').addEventListener('input',e=>{const t=e.target;
+  if(t.dataset.q!=null){const k=t.dataset.q,q=pint(t.value);if(q>0){CART[k].q=q;if(L.plats[k][1]){CART[k].mt=q*L.plats[k][1];const m=document.querySelector(`[data-mt="${k}"]`);if(m)m.value=F(CART[k].mt)}}}
+  if(t.dataset.mt!=null){const v=pint(t.value);CART[t.dataset.mt].mt=v;t.value=v?F(v):''}
+  const tot=Object.keys(CART).reduce((s,k)=>s+(CART[k].mt||0),0);const c=$('#ctot');if(c)c.textContent=F(tot)+' F';
+});
+
+$('#cbar').addEventListener('click',()=>$('#cart').scrollIntoView({behavior:'smooth',block:'start'}));
+/* ---- formulaires ---- */
+function addOp(o){S.ops.push(Object.assign({id:uid(),date:DAY,qte:'',uni:'',cli:'',tiers:'',obs:'',ts:Date.now(),exp:false},o));save();render()}
+$('#fa').addEventListener('submit',e=>{e.preventDefault();
+  const art=$('#a-art').value.trim().toUpperCase(),mt=pint($('#a-mt').value),mode=SEG['a-mode'],t=$('#a-t').value.trim().toUpperCase();
+  if(!mt){msg('Indiquez le montant.');return}
+  if(mode==='CREDIT FOURNISSEUR'&&!t){msg('Achat à crédit : indiquez le fournisseur.');return}
+  addOp({t:'A',art,qte:pdec($('#a-q').value),uni:$('#a-u').value.trim(),mt,mode,tiers:t,obs:$('#a-o').value.trim()});
+  if(!L.achats.includes(art))msg('Achat enregistré. Attention : « '+art+' » n\'existe pas dans PARAMETRES d\'Excel, ajoutez-le avant l\'import.');else msg('Achat enregistré : '+F(mt)+' F');
+  ['#a-art','#a-q','#a-u','#a-mt','#a-t','#a-o'].forEach(s=>$(s).value='');setSeg('a-mode','ESPECES')});
+$('#fd').addEventListener('submit',e=>{e.preventDefault();
+  const art=$('#d-art').value.trim().toUpperCase(),mt=pint($('#d-mt').value),mode=SEG['d-mode'],t=$('#d-t').value.trim().toUpperCase();
+  if(!mt){msg('Indiquez le montant.');return}
+  if(mode==='CREDIT FOURNISSEUR'&&!t){msg('Dépense à crédit : indiquez le fournisseur.');return}
+  if((art==='SALAIRE'||art==='ACOMPTE SUR SALAIRE')&&!t){msg('Salaire : indiquez le nom de l\'employé.');return}
+  addOp({t:'D',art,mt,mode,tiers:t,obs:$('#d-o').value.trim()});
+  if(!L.depenses.map(x=>x.toUpperCase()).includes(art))msg('Dépense enregistrée. Attention : « '+art+' » n\'existe pas dans PARAMETRES d\'Excel.');else msg('Dépense enregistrée : '+F(mt)+' F');
+  ['#d-art','#d-mt','#d-t','#d-o'].forEach(s=>$(s).value='');setSeg('d-mode','ESPECES')});
+$('#fm').addEventListener('submit',e=>{e.preventDefault();
+  const ty=$('#m-ty').value,mt=pint($('#m-mt').value),t=$('#m-t').value.trim().toUpperCase();
+  if(!mt){msg('Indiquez le montant.');return}
+  if((ty==='RECOUVREMENT CLIENT'||ty==='PAIEMENT FOURNISSEUR')&&!t){msg('Indiquez le client ou le fournisseur.');return}
+  addOp(ty==='RECOUVREMENT CLIENT'?{t:'M',art:ty,mt,mode:SEG['m-mode'],cli:t,obs:$('#m-o').value.trim()}:{t:'M',art:ty,mt,mode:SEG['m-mode'],tiers:t,obs:$('#m-o').value.trim()});
+  msg('Mouvement enregistré : '+F(mt)+' F');['#m-t','#m-mt','#m-o'].forEach(s=>$(s).value='');setSeg('m-mode','ESPECES')});
+$('#fc').addEventListener('submit',e=>{e.preventDefault();
+  if(!S.start){msg('Indiquez d\'abord le solde de départ (onglet Rapport).');return}
+  const ov=$('#c-o').value.trim();
+  S.clot[DAY]={esp:pint($('#c-e').value),om:ov===''?null:pint(ov),ts:Date.now(),exp:false};save();render();msg('Comptage du '+fd(DAY)+' enregistré.')});
+$('#fs').addEventListener('submit',e=>{e.preventDefault();
+  S.start={date:$('#s-d').value,esp:pint($('#s-e').value),om:pint($('#s-o').value)};save();render();msg('Solde de départ enregistré.')});
+
+/* ---- listes du jour ---- */
+const ML={V:'Vente',A:'Achat',D:'Dépense',M:'Mouvement'};
+function items(t){
+  const ops=S.ops.filter(o=>o.t===t&&o.date===DAY).sort((a,b)=>b.ts-a.ts);
+  if(!ops.length)return '<div class="empty">Aucune saisie pour le '+fd(DAY)+'.</div>';
+  const tot=ops.reduce((s,o)=>s+o.mt,0);
+  return ops.map(o=>`<div class="it"><div><b>${esc(o.art)}</b>${o.qte!==''&&o.qte!=null?` <span class="s num">× ${esc(o.qte)} ${esc(o.uni||'')}</span>`:''}
+    <div class="s">${esc(o.mode)}${o.cli?' · '+esc(o.cli):''}${o.tiers?' · '+esc(o.tiers):''}${o.obs?' · '+esc(o.obs):''} ${o.exp?'<span class="tag">· exporté</span>':''}</div></div>
+    <div><div class="num" style="text-align:right;font-weight:700">${F(o.mt)}</div><div class="a">${o.exp?'':`<button class="x" type="button" data-del="${esc(o.id)}" aria-label="Supprimer">×</button>`}</div></div></div>`).join('')+
+    `<div class="tot"><span>Total</span><span class="num">${F(tot)} F</span></div>`;
+}
+document.addEventListener('click',e=>{const x=e.target.closest('[data-del]');if(!x)return;
+  if(x.classList.contains('sure')){S.ops=S.ops.filter(o=>o.id!==x.dataset.del);save();render()}
+  else{x.classList.add('sure');x.textContent='Supprimer ?';setTimeout(()=>{if(x.isConnected){x.classList.remove('sure');x.textContent='×'}},3000)}});
+
+/* ---- caisse ---- */
+function caisse(){
+  if(!S.start){$('#cs').innerHTML='<div class="empty">Indiquez d\'abord le solde de départ dans l\'onglet Rapport (en bas).</div>';$('#c-h').textContent='';return}
+  const s=solde(DAY);
+  if(!s){$('#cs').innerHTML='<div class="empty">Le '+fd(DAY)+' est avant le départ (soir du '+fd(S.start.date)+').</div>';return}
+  const r=s.r,ec=s.ce!=null?s.ce-s.te:null,eo=s.co!=null?s.co-s.tm:null;
+  const row=(l,v,b)=>`<div class="line" style="grid-template-columns:1fr auto"><span${b?' style="font-weight:800"':''}>${l}</span><span class="num"${b?' style="font-weight:800"':''}>${v}</span></div>`;
+  $('#cs').innerHTML=`<h3 style="margin-top:0">Espèces</h3>`+row('Ouverture',F(s.oe))+row('+ Ventes espèces',F(r.ve))+row('+ Autres entrées',F(r.ea))+row('− Achats',F(r.ach))+row('− Dépenses',F(r.dep))+row('− Autres sorties',F(r.sa))+row('Solde théorique',F(s.te),1)+
+    (s.ce!=null?row('Espèces comptées',F(s.ce))+row('Écart',`<span style="color:${ec<0?'var(--red)':ec>0?'var(--or)':'var(--ok)'}">${ec>0?'+':''}${F(ec)}</span>`,1):'')+
+    `<h3>Orange Money</h3>`+row('Ouverture',F(s.om))+row('+ Ventes OM',F(r.vo))+row('+ Autres entrées',F(r.oe))+row('− Achats et dépenses',F(r.ach_o))+row('− Autres sorties',F(r.os))+row('Solde théorique',F(s.tm),1)+
+    (s.co!=null?row('Solde réel',F(s.co))+row('Écart',`${eo>0?'+':''}${F(eo)}`,1):'');
+  $('#c-h').textContent=s.ce!=null?'Déjà clôturée : un nouveau comptage remplacera le précédent.':'Théorique espèces : '+F(s.te)+' F';
+}
+
+/* ---- rapport ---- */
+function rapport(){
+  const ops=S.ops.filter(o=>o.date===DAY),r=jour(DAY),s=solde(DAY);
+  $('#r-t').textContent='Rapport du '+fd(DAY);
+  const pl={};for(const o of ops.filter(o=>o.t==='V')){pl[o.art]=pl[o.art]||{q:0,m:0};pl[o.art].q+=Number(o.qte)||0;pl[o.art].m+=o.mt}
+  const ca=r.ve+r.vo+r.vc,ach=ops.filter(o=>o.t==='A').reduce((a,o)=>a+o.mt,0),dep=ops.filter(o=>o.t==='D').reduce((a,o)=>a+o.mt,0);
+  const top=Object.entries(pl).sort((a,b)=>b[1].m-a[1].m);
+  const row=(l,v,b)=>`<div class="line" style="grid-template-columns:1fr auto auto"><span${b?' style="font-weight:800"':''}>${l}</span><span></span><span class="num"${b?' style="font-weight:800"':''}>${v}</span></div>`;
+  $('#rep').innerHTML=`<div class="card">${row("Chiffre d'affaires",F(ca)+' F',1)}${row('dont espèces',F(r.ve))}${row('dont Orange Money',F(r.vo))}${row('dont crédit',F(r.vc))}${row('Achats',F(ach))}${row('Dépenses',F(dep))}${row('Résultat du jour',F(ca-ach-dep)+' F',1)}</div>
+  <h3>Ventes par plat</h3><div class="card">${top.length?top.map(([k,v])=>`<div class="line"><span>${esc(k)}</span><span class="num s" style="color:var(--mu)">× ${F(v.q)}</span><span class="num">${F(v.m)}</span></div>`).join(''):'<div class="empty">Aucune vente.</div>'}</div>
+  ${s?`<h3>Caisse</h3><div class="card">${row('Espèces théoriques',F(s.te))}${s.ce!=null?row('Espèces comptées',F(s.ce))+row('Écart',(s.ce-s.te>0?'+':'')+F(s.ce-s.te),1):row('Comptage','non fait')}${row('Orange Money théorique',F(s.tm))}</div>`:''}`;
+  const pend=S.ops.filter(o=>!o.exp).length+Object.values(S.clot).filter(c=>!c.exp).length;
+  $('#ex-i').textContent=pend?pend+' saisie(s) pas encore exportée(s) vers Excel.':'Tout est déjà exporté.';
+  let d=null;try{d=localStorage.getItem(KB)}catch(e){}
+  $('#bk-i').textContent=d?'Dernière sauvegarde : '+new Date(+d).toLocaleDateString('fr-FR')+'.':'Aucune sauvegarde pour l\'instant. Les données ne sont que dans ce téléphone.';
+  if(S.start&&!$('#s-d').value){$('#s-d').value=S.start.date;$('#s-e').value=F(S.start.esp);$('#s-o').value=F(S.start.om||0)}
+}
+function resume(){
+  const ops=S.ops.filter(o=>o.date===DAY),r=jour(DAY),s=solde(DAY);
+  const ca=r.ve+r.vo+r.vc,ach=ops.filter(o=>o.t==='A').reduce((a,o)=>a+o.mt,0),dep=ops.filter(o=>o.t==='D').reduce((a,o)=>a+o.mt,0);
+  const pl={};for(const o of ops.filter(o=>o.t==='V')){pl[o.art]=(pl[o.art]||0)+o.mt}
+  const top=Object.entries(pl).sort((a,b)=>b[1]-a[1]).slice(0,5);
+  let t=`*DIMA FASTFOOD – ${fd(DAY)}*\nVentes : ${F(ca)} F (espèces ${F(r.ve)}, OM ${F(r.vo)}, crédit ${F(r.vc)})\nAchats : ${F(ach)} F\nDépenses : ${F(dep)} F\nRésultat : ${F(ca-ach-dep)} F`;
+  if(s)t+=`\nCaisse espèces : ${F(s.te)} F théorique`+(s.ce!=null?`, ${F(s.ce)} F comptés (écart ${F(s.ce-s.te)})`:'');
+  if(top.length)t+='\nTop plats : '+top.map(([k,v])=>`${k} ${F(v)}`).join(', ');
+  return t;
+}
+$('#bcopy').addEventListener('click',async()=>{const t=resume();try{await navigator.clipboard.writeText(t);msg('Résumé copié : collez-le dans WhatsApp.')}catch(e){try{await navigator.share({text:t})}catch(x){msg('Copie impossible sur cet appareil.')}}});
+
+/* ---- export CSV ---- */
+const q=v=>{v=String(v??'');return /[;"\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+async function exporter(all){
+  const ops=S.ops.filter(o=>all||!o.exp).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:a.ts-b.ts);
+  const cl=Object.entries(S.clot).filter(([d,c])=>all||!c.exp).sort();
+  if(!ops.length&&!cl.length){msg('Rien de nouveau à exporter.');return}
+  const lines=['ID;TYPE;DATE;ARTICLE;QTE;UNITE;MONTANT;MODE;CLIENT;TIERS;OBSERVATION'];
+  for(const o of ops)lines.push([o.id,o.t,o.date,o.art,o.qte,o.uni,o.mt,o.mode,o.cli,o.tiers,o.obs].map(q).join(';'));
+  for(const[d,c]of cl)lines.push(['C'+d.replace(/-/g,'')+'_'+c.ts.toString(36),'C',d,'COMPTAGE','','',c.esp,'',c.om==null?'':c.om,'',''].map(q).join(';'));
+  const now=new Date(),name='dima-mobile-'+iso(now).replace(/-/g,'')+'-'+String(now.getHours()).padStart(2,'0')+String(now.getMinutes()).padStart(2,'0')+'.csv';
+  const blob=new Blob(['﻿'+lines.join('\r\n')+'\r\n'],{type:'text/csv'});
+  const done=()=>{for(const o of ops)o.exp=true;for(const[d]of cl)S.clot[d].exp=true;save();render();msg(ops.length+cl.length+' saisie(s) exportée(s). Importez le fichier dans Excel (ImporterMobile).')};
+  try{const f=new File([blob],name,{type:'text/csv'});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:name});done();return}}
+  catch(e){if(e&&e.name==='AbortError')return}
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);done();
+}
+$('#bexp').addEventListener('click',()=>exporter(false));$('#bexp2').addEventListener('click',()=>exporter(false));$('#bexpall').addEventListener('click',()=>exporter(true));
+
+/* ---- sauvegarde ---- */
+$('#bsave').addEventListener('click',async()=>{
+  const name='dima-mobile-sauvegarde-'+today()+'.json',blob=new Blob([JSON.stringify({app:'dima-mobile',v:1,date:new Date().toISOString(),data:S})],{type:'application/json'});
+  const done=()=>{try{localStorage.setItem(KB,String(Date.now()))}catch(e){}render();$('#bmsg').textContent='Sauvegarde prête : gardez-la dans Fichiers ou WhatsApp.'};
+  try{const f=new File([blob],name,{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:name});done();return}}catch(e){if(e&&e.name==='AbortError')return}
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();done();
+});
+let pending=null;
+$('#bfile').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const r=new FileReader();
+  r.onload=()=>{try{const o=JSON.parse(r.result);if(o.app!=='dima-mobile'||!o.data||!Array.isArray(o.data.ops))throw 0;pending=o.data;
+    $('#bmsg').innerHTML=`Ce fichier contient <b>${o.data.ops.length}</b> saisies ; elles remplaceront les <b>${S.ops.length}</b> actuelles. <button class="x" type="button" id="rok" style="background:var(--or);color:#fff;border:0;padding:0 12px">Remplacer</button> <button class="x" type="button" id="rno">Annuler</button>`}
+    catch(x){pending=null;$('#bmsg').textContent="Ce fichier n'est pas une sauvegarde DIMA Mobile."}};r.readAsText(f)});
+$('#bmsg').addEventListener('click',e=>{if(e.target.id==='rok'&&pending){S={ops:pending.ops,clot:pending.clot||{},start:pending.start||null};pending=null;save();render();$('#bmsg').textContent='Données restaurées.'}if(e.target.id==='rno'){pending=null;$('#bmsg').textContent=''}});
+
+/* ---- rendu ---- */
+function render(){
+  const pend=S.ops.filter(o=>!o.exp).length+Object.values(S.clot).filter(c=>!c.exp).length;
+  $('#bexp').textContent=pend?'Exporter ('+pend+')':'Exporter';
+  $('#cbar').hidden=true;
+  if(TAB==='v'){dishes();cart();$('#lv').innerHTML=items('V')}
+  if(TAB==='a')$('#la').innerHTML=items('A');
+  if(TAB==='d')$('#ld').innerHTML=items('D');
+  if(TAB==='c'){caisse();$('#lm').innerHTML=items('M')}
+  if(TAB==='r')rapport();
+}
+render();
+if(!S.start)msg('Bienvenue : indiquez le solde de départ de la caisse dans l\'onglet Rapport.');
+if('serviceWorker' in navigator){const had=!!navigator.serviceWorker.controller;let rl=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!rl){rl=true;location.reload()}});navigator.serviceWorker.register('sw.js').then(r=>r.update()).catch(()=>{})}
+}
+</script>
+</body></html>
